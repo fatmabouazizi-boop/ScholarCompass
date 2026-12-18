@@ -1,0 +1,52 @@
+[
+  {
+    "id": 1,
+    "domain": "Medical Computer Vision",
+    "query": "Deep learning for brain MRI tumor classification using Vision Transformers"
+  },
+  {
+    "id": 2,
+    "domain": "Low-Resource NLP",
+    "query": "Low-resource Arabic dialect sentiment analysis with pretrained language models"
+  },
+  {
+    "id": 3,
+    "domain": "Privacy & Healthcare AI",
+    "query": "Federated learning privacy attacks in healthcare datasets"
+  },
+  {
+    "id": 4,
+    "domain": "Bioinformatics & Graphs",
+    "query": "Graph neural networks for drug discovery and molecular property prediction"
+  },
+  {
+    "id": 5,
+    "domain": "Agentic AI & RAG",
+    "query": "Multi-agent RAG systems for scientific literature review"
+  },
+  {
+    "id": 6,
+    "domain": "Generative AI in Medicine",
+    "query": "Diffusion models for synthetic medical image generation"
+  },
+  {
+    "id": 7,
+    "domain": "Clinical XAI",
+    "query": "Explainable AI (XAI) methods for clinical decision support"
+  },
+  {
+    "id": 8,
+    "domain": "Energy & Time-Series",
+    "query": "Time-series forecasting for renewable energy grids"
+  },
+  {
+    "id": 9,
+    "domain": "Edge Computer Vision",
+    "query": "Lightweight object detection on edge devices using YOLOv8"
+  },
+  {
+    "id": 10,
+    "domain": "Scientometrics & Ethics",
+    "query": "Automated detection of predatory academic journals using NLP"
+  }
+]
