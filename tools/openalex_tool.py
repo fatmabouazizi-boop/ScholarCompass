@@ -49,25 +49,45 @@ def search_openalex_papers(query: str, max_results: int = 4) -> list[dict]:
 
 
 # Renamed to match import in agents/graph.py
-def search_target_journals(domain_query: str, max_results: int = 5) -> list[dict]:
-    # Use api.openalex.org/sources endpoint for journals
-    url = "https://api.openalex.org/sources"
-    params = {
-        "search": domain_query,
-        "per-page": max_results,
-        "filter": "type:journal",
-        "mailto": "fatma.bouazizi@enis.tn"
-    }
-    if os.getenv("OPENALEX_API_KEY"):
-        params["api_key"] = os.getenv("OPENALEX_API_KEY")
+def _query_variants(domain_query: str) -> list[str]:
+    """Full query first, then shorter keyword sets (the /sources search only matches journal names)."""
+    stop = {"for", "and", "the", "using", "with", "of", "in", "on", "to", "a", "an", "by", "from"}
+    words = [w for w in domain_query.replace(",", " ").split() if w.lower() not in stop]
+    variants = [domain_query]
+    if len(words) > 3:
+        variants.append(" ".join(words[:3]))
+    if len(words) > 2:
+        variants.append(" ".join(words[:2]))
+    if words:
+        variants.append(words[0])
+    seen, unique = set(), []
+    for v in variants:
+        if v not in seen:
+            seen.add(v)
+            unique.append(v)
+    return unique
 
-    try:
-        response = requests.get(url, params=params, headers=HEADERS, timeout=15)
-        response.raise_for_status()
-        data = response.json()
-    except Exception as e:
-        print(f"[OpenAlex Venues Warning] {e}")
-        return []
+def search_target_journals(domain_query: str, max_results: int = 5) -> list[dict]:
+    url = "https://api.openalex.org/sources"
+    data = {}
+    for q in _query_variants(domain_query):
+        params = {
+            "search": q,
+            "per-page": max_results,
+            "filter": "type:journal",
+            "mailto": "fatma.bouazizi@enis.tn"
+        }
+        if os.getenv("OPENALEX_API_KEY"):
+            params["api_key"] = os.getenv("OPENALEX_API_KEY")
+        try:
+            response = requests.get(url, params=params, headers=HEADERS, timeout=15)
+            response.raise_for_status()
+            data = response.json()
+        except Exception as e:
+            print(f"[OpenAlex Venues Warning] {e}")
+            return []
+        if data.get("results"):
+            break
 
     journals = []
     for src in data.get("results", []):
