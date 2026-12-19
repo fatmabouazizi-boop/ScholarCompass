@@ -1,6 +1,6 @@
 import requests
 
-BASE_URL = "https://openalex.org"
+BASE_URL = "https://api.openalex.org"
 
 def search_openalex_papers(query: str, max_results: int = 5) -> list[dict]:
     """Fetches peer-reviewed papers with citation counts and Open Access status."""
