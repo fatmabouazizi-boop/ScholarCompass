@@ -1,6 +1,11 @@
+import os
 import requests
 
-BASE_URL = "https://api.openalex.org"
+BASE_URL = "https://openalex.org"
+# Polite Pool User-Agent prevents 403 Forbidden errors on shared cloud IPs like Colab
+HEADERS = {
+    "User-Agent": "ScholarCompass/1.0 (mailto:fatma.bouazizi@enis.tn)"
+}
 
 def search_openalex_papers(query: str, max_results: int = 5) -> list[dict]:
     """Fetches peer-reviewed papers with citation counts and Open Access status."""
@@ -9,9 +14,17 @@ def search_openalex_papers(query: str, max_results: int = 5) -> list[dict]:
         "per-page": max_results,
         "filter": "type:article"
     }
-    response = requests.get(f"{BASE_URL}/works", params=params, timeout=10)
-    response.raise_for_status()
-    data = response.json()
+    # Attach optional free OpenAlex API key if configured in .env
+    if os.getenv("OPENALEX_API_KEY"):
+        params["api_key"] = os.getenv("OPENALEX_API_KEY")
+
+    try:
+        response = requests.get(f"{BASE_URL}/works", params=params, headers=HEADERS, timeout=10)
+        response.raise_for_status()
+        data = response.json()
+    except Exception as e:
+        print(f"OpenAlex works warning: {e}")
+        return []
 
     papers = []
     for work in data.get("results", []):
@@ -41,9 +54,17 @@ def search_target_journals(domain_query: str, max_results: int = 5) -> list[dict
         "per-page": max_results,
         "filter": "type:journal"
     }
-    response = requests.get(f"{BASE_URL}/sources", params=params, timeout=10)
-    response.raise_for_status()
-    data = response.json()
+    # Attach optional free OpenAlex API key if configured in .env
+    if os.getenv("OPENALEX_API_KEY"):
+        params["api_key"] = os.getenv("OPENALEX_API_KEY")
+
+    try:
+        response = requests.get(f"{BASE_URL}/sources", params=params, headers=HEADERS, timeout=10)
+        response.raise_for_status()
+        data = response.json()
+    except Exception as e:
+        print(f"OpenAlex sources warning: {e}")
+        return []
 
     journals = []
     for src in data.get("results", []):
