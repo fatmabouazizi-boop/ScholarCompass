@@ -7,7 +7,7 @@ HEADERS = {
 
 def search_openalex_papers(query: str, max_results: int = 4) -> list[dict]:
     # Use api.openalex.org/works (not openalex.org) to return JSON instead of HTML
-    url = "https://openalex.org"
+    url = "https://api.openalex.org/works"
     params = {
         "search": query,
         "per-page": max_results,
@@ -51,7 +51,7 @@ def search_openalex_papers(query: str, max_results: int = 4) -> list[dict]:
 # Renamed to match import in agents/graph.py
 def search_target_journals(domain_query: str, max_results: int = 5) -> list[dict]:
     # Use api.openalex.org/sources endpoint for journals
-    url = "https://openalex.org"
+    url = "https://api.openalex.org/sources"
     params = {
         "search": domain_query,
         "per-page": max_results,
