@@ -11,3 +11,4 @@ huggingface-hub
 streamlit
 python-dotenv
 langchain-openai
+pydantic
