@@ -7,7 +7,7 @@ class ResourceItem(BaseModel):
     title: str = Field(description="Exact title of the resource or venue")
     url: str = Field(description="Direct verified URL")
     summary: str = Field(description="Description, relevance note, or generated prompt")
-    raw_metadata: Dict[str, Any]  Field(default_factory=dict, description="Objective API/CSV metrics")
+    raw_metadata: Dict[str, Any] = Field(default_factory=dict, description="Objective API/CSV metrics")
     reliability_score: int = Field(default=10, ge=1, le=10, description="Score 1-10 from Devil's Advocate")
     critique_alerts: List[str] = Field(default_factory=list, description="Warnings from Devil's Advocate")
 
