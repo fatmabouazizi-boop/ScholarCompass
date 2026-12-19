@@ -1,4 +1,3 @@
-%%writefile /content/ScholarCompass/tools/huggingface_tool.py
 from huggingface_hub import HfApi
 
 def search_hf_datasets(query: str, max_results: int = 4) -> list[dict]:
