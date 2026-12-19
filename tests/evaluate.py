@@ -22,6 +22,7 @@ def run_benchmark():
     graph = build_scholar_graph()
 
     total_resources = 0
+    web_resources = 0
     valid_urls = 0
     flagged_low_reliability = 0
     total_journals = 0
@@ -59,8 +60,13 @@ def run_benchmark():
         )
 
         q_total = len(all_items)
+
+        # Grounding is measured on real web resources only.
+        # AI tool items use local:// links to our own guides, so they are excluded.
+        web_items = [i for i in all_items if i.get("category") != "ai_tool"]
+        q_web = len(web_items)
         q_valid_urls = sum(
-            1 for item in all_items
+            1 for item in web_items
             if str(item.get("url", "")).startswith(("http://", "https://"))
         )
         q_flagged = sum(1 for item in all_items if item.get("reliability_score", 10) < 7)
@@ -72,6 +78,7 @@ def run_benchmark():
 
         # Accumulate global totals
         total_resources += q_total
+        web_resources += q_web
         valid_urls += q_valid_urls
         flagged_low_reliability += q_flagged
         total_journals += len(journals)
@@ -90,7 +97,7 @@ def run_benchmark():
     summary_metrics = {
         "total_queries_tested": len(queries),
         "total_resources_retrieved": total_resources,
-        "url_grounding_rate_percent": round((valid_urls / max(total_resources, 1)) * 100, 1),
+        "url_grounding_rate_percent": round((valid_urls / max(web_resources, 1)) * 100, 1),
         "devils_advocate_filter_rate_percent": round((flagged_low_reliability / max(total_resources, 1)) * 100, 1),
         "journal_ranking_verification_rate_percent": round((verified_journals / max(total_journals, 1)) * 100, 1),
         "average_latency_seconds": round(sum(latencies) / max(len(latencies), 1), 2)
