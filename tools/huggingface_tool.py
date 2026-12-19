@@ -12,7 +12,7 @@ def search_hf_datasets(query: str, max_results: int = 4) -> list[dict]:
         results.append({
             "category": "dataset",
             "title": ds.id,
-            "url": f"https://huggingface.co{ds.id}",
+            "url": f"https://huggingface.co/datasets/{ds.id}",
             "summary": f"Hugging Face dataset ({ds.downloads or 0} downloads). License: {license_tag}.",
             "raw_metadata": {
                 "downloads": ds.downloads or 0,
@@ -22,4 +22,3 @@ def search_hf_datasets(query: str, max_results: int = 4) -> list[dict]:
             }
         })
     return results
-
