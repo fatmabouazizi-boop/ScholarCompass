@@ -8,7 +8,7 @@ def search_github_repos(query: str, max_results: int = 5) -> list[dict]:
     """
     Searches GitHub repositories and extracts stars, last update date, and open issues.
     """
-    url = "https://github.com"
+    url = " https://api.github.com/search/repositories"
     headers = {"Accept": "application/vnd.github.v3+json"}
     token = os.getenv("GITHUB_TOKEN")
     if token and token != "optional_github_token_here":
