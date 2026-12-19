@@ -61,7 +61,7 @@ def run_benchmark():
         q_total = len(all_items)
         q_valid_urls = sum(
             1 for item in all_items
-            if str(item.get("url", "")).startswith(("http://", "https://", "local://"))
+            if str(item.get("url", "")).startswith(("http://", "https://"))
         )
         q_flagged = sum(1 for item in all_items if item.get("reliability_score", 10) < 7)
 
