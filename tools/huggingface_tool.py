@@ -2,7 +2,7 @@ from huggingface_hub import HfApi
 
 def search_hf_datasets(query: str, max_results: int = 4) -> list[dict]:
     api = HfApi()
-    datasets = api.list_datasets(search=query, limit=max_results, sort="downloads", direction=-1)
+    datasets = api.list_datasets(search=query, limit=max_results, sort="downloads")
 
     results = []
     for ds in datasets:
