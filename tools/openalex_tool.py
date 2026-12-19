@@ -1,90 +1,74 @@
-import os
+%%writefile tools/openalex_tool.py
 import requests
 
-BASE_URL = "https://openalex.org"
-# Polite Pool User-Agent prevents 403 Forbidden errors on shared cloud IPs like Colab
 HEADERS = {
     "User-Agent": "ScholarCompass/1.0 (mailto:fatma.bouazizi@enis.tn)"
 }
 
-def search_openalex_papers(query: str, max_results: int = 5) -> list[dict]:
-    """Fetches peer-reviewed papers with citation counts and Open Access status."""
+def search_openalex_papers(query: str, max_results: int = 4) -> list[dict]:
+    url = "https://openalex.org"
     params = {
         "search": query,
         "per-page": max_results,
-        "filter": "type:article"
+        "filter": "type:article",
+        "mailto": "fatma.bouazizi@enis.tn"
     }
-    # Attach optional free OpenAlex API key if configured in .env
-    if os.getenv("OPENALEX_API_KEY"):
-        params["api_key"] = os.getenv("OPENALEX_API_KEY")
-
     try:
-        response = requests.get(f"{BASE_URL}/works", params=params, headers=HEADERS, timeout=10)
+        response = requests.get(url, params=params, headers=HEADERS, timeout=15)
         response.raise_for_status()
         data = response.json()
     except Exception as e:
-        print(f"OpenAlex works warning: {e}")
+        print(f"[OpenAlex Papers Warning] {e}")
         return []
 
-    papers = []
+    results = []
     for work in data.get("results", []):
+        oa_info = work.get("open_access", {})
         primary_loc = work.get("primary_location") or {}
         source = primary_loc.get("source") or {}
-        venue_name = source.get("display_name", "Unknown Venue")
 
-        papers.append({
+        results.append({
             "category": "paper",
             "title": work.get("title", "Untitled"),
-            "url": work.get("doi") or work.get("id"),
-            "summary": f"Published in {venue_name} ({work.get('publication_year')}). Citations: {work.get('cited_by_count', 0)}.",
+            "url": oa_info.get("oa_url") or work.get("doi") or work.get("id", ""),
+            "summary": f"Published in {source.get('display_name', 'Unknown Venue')} ({work.get('publication_year', 'N/A')}). Citations: {work.get('cited_by_count', 0)}.",
             "raw_metadata": {
-                "year": work.get("publication_year"),
-                "citations": work.get("cited_by_count", 0),
-                "venue": venue_name,
-                "is_peer_reviewed": True,
-                "is_open_access": work.get("open_access", {}).get("is_oa", False)
+                "cited_by_count": work.get("cited_by_count", 0),
+                "publication_year": work.get("publication_year"),
+                "is_oa": oa_info.get("is_oa", False),
+                "venue": source.get("display_name", "Unknown")
             }
         })
-    return papers
+    return results
 
-def search_target_journals(domain_query: str, max_results: int = 5) -> list[dict]:
-    """Finds active target journals in the given domain with APC fees and Open Access info."""
+
+def search_openalex_venues(query: str, max_results: int = 4) -> list[dict]:
+    url = "https://openalex.org"
     params = {
-        "search": domain_query,
+        "search": query,
         "per-page": max_results,
-        "filter": "type:journal"
+        "filter": "type:journal",
+        "mailto": "fatma.bouazizi@enis.tn"
     }
-    # Attach optional free OpenAlex API key if configured in .env
-    if os.getenv("OPENALEX_API_KEY"):
-        params["api_key"] = os.getenv("OPENALEX_API_KEY")
-
     try:
-        response = requests.get(f"{BASE_URL}/sources", params=params, headers=HEADERS, timeout=10)
+        response = requests.get(url, params=params, headers=HEADERS, timeout=15)
         response.raise_for_status()
         data = response.json()
     except Exception as e:
-        print(f"OpenAlex sources warning: {e}")
+        print(f"[OpenAlex Venues Warning] {e}")
         return []
 
-    journals = []
+    venues = []
     for src in data.get("results", []):
-        apc = src.get("apc_usd")
-        apc_text = "Free / No APC" if apc == 0 else (f"${apc} USD" if apc else "Hybrid / Check Website")
-
-        journals.append({
-            "category": "journal",
-            "title": src.get("display_name", "Unknown Journal"),
-            "url": src.get("homepage_url") or src.get("id"),
-            "summary": f"Publisher: {src.get('host_organization_name', 'N/A')} | APC: {apc_text}",
-            "raw_metadata": {
-                "is_open_access": src.get("is_oa", False),
-                "apc_usd": apc,
-                "works_count": src.get("works_count", 0),
-                "cited_by_count": src.get("cited_by_count", 0)
-            }
+        summary_stats = src.get("summary_stats") or {}
+        venues.append({
+            "name": src.get("display_name", "Unknown Journal"),
+            "issn": src.get("issn_l", "N/A"),
+            "publisher": src.get("host_organization_name", "Unknown Publisher"),
+            "is_oa": src.get("is_oa", False),
+            "apc_usd": src.get("apc_usd"),
+            "h_index": summary_stats.get("h_index", 0),
+            "two_yr_mean_citedness": round(summary_stats.get("2yr_mean_citedness", 0.0), 2),
+            "url": src.get("homepage_url") or src.get("id", "")
         })
-    return journals
-
-# Quick local test
-if __name__ == "__main__":
-    print(search_target_journals("medical imaging", max_results=2))
+    return venues
