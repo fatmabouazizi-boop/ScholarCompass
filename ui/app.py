@@ -29,17 +29,33 @@ with st.sidebar:
     )
 
     st.divider()
-    
+    st.subheader("⚙️ Knowledge Base Status")
+
+    # Check if local RAG vector store and ranking CSVs exist
+    rag_ready = os.path.exists("chroma_db")
+    sjr_ready = os.path.exists("data/rankings/scimago_sjr.csv")
+    core_ready = os.path.exists("data/rankings/core_ranks.csv")
+
+    st.write(f"{'✅' if rag_ready else '⚠️'} RAG Vector Store (`chroma_db`)")
+    st.write(f"{'✅' if sjr_ready else '⚠️'} Scimago SJR Rankings (`scimago_sjr.csv`)")
+    st.write(f"{'✅' if core_ready else '⚠️'} CORE Conference Ranks (`core_ranks.csv`)")
+
+    if not rag_ready:
+        st.info("Tip: Run `python rag/ingest.py` once to index AI tool guides.")
 
 # --- 3. HELPER FUNCTION TO RENDER UNIFORM RESOURCE CARDS ---
 def get_score_badge(score: int) -> str:
-    """Returns a color-coded badge based on the Advocate reliability score."""
+    """Returns a color-coded badge based on the Devil's Advocate reliability score."""
     if score >= 8:
         return f"🟢 **{score}/10 — Verified**"
     elif score >= 5:
         return f"🟡 **{score}/10 — Caution**"
     else:
         return f"🔴 **{score}/10 — High Risk**"
+
+def is_fallback(item: dict) -> bool:
+    """True if the Devil's Advocate or the workflow LLM call failed for this item."""
+    return item.get("audit_status") == "fallback" or item.get("llm_status") == "fallback"
 
 def render_resource_cards(items: list[dict], empty_message: str):
     """Renders structured cards with metadata and Devil's Advocate alerts."""
@@ -49,7 +65,8 @@ def render_resource_cards(items: list[dict], empty_message: str):
 
     for item in items:
         score = item.get("reliability_score", 7)
-        badge = get_score_badge(score)
+        not_audited = item.get("audit_status") == "fallback"
+        badge = "⚪ **Not audited**" if not_audited else get_score_badge(score)
         alerts = item.get("critique_alerts", [])
         meta = item.get("raw_metadata", {})
 
@@ -66,6 +83,8 @@ def render_resource_cards(items: list[dict], empty_message: str):
                 st.markdown(badge)
 
             # Display summary or generated prompt
+            if item.get("llm_status") == "fallback":
+                st.caption("⚠️ LLM unavailable: showing the raw guide text instead of a recommendation.")
             st.write(item.get("summary", ""))
 
             # Display key objective metadata badges inline
@@ -92,8 +111,10 @@ def render_resource_cards(items: list[dict], empty_message: str):
                 st.caption(" | ".join(meta_badges))
 
             # Expandable Devil's Advocate Critique box
-            with st.expander("😈 Devil's Advocate Methodological Audit", expanded=(score < 7)):
-                if alerts:
+            with st.expander("😈 Devil's Advocate Methodological Audit", expanded=(score < 7 and not not_audited)):
+                if not_audited:
+                    st.error(f"Audit NOT performed. Reason: {item.get('audit_error') or 'LLM unavailable'}")
+                elif alerts:
                     for alert in alerts:
                         st.warning(alert)
                 else:
@@ -147,18 +168,40 @@ if "results" in st.session_state:
 
     all_items = papers + repos + datasets + journals + ai_tools
     total_count = len(all_items)
-    avg_score = round(sum(i.get("reliability_score", 7) for i in all_items) / max(total_count, 1), 1)
-    flagged_count = sum(1 for i in all_items if i.get("reliability_score", 10) < 7)
+
+    # Only real audits count in the score and the warnings (fallback items are excluded)
+    audited_items = [i for i in all_items if i.get("audit_status") != "fallback"]
+    failed_items = [i for i in all_items if is_fallback(i)]
+    avg_score = round(sum(i.get("reliability_score", 7) for i in audited_items) / max(len(audited_items), 1), 1)
+    flagged_count = sum(1 for i in audited_items if i.get("reliability_score", 10) < 7)
     verified_venues = sum(1 for j in journals if j.get("raw_metadata", {}).get("ranking_verified"))
 
     st.divider()
 
+    # Visible banner when the LLM failed (for example a Groq rate limit)
+    if failed_items:
+        reason = next((i.get("audit_error") or i.get("llm_error") for i in failed_items
+                       if i.get("audit_error") or i.get("llm_error")), "LLM unavailable")
+        st.warning(
+            f"⚠️ The LLM was unavailable for {len(failed_items)} of {total_count} items. "
+            "Those items are marked 'Not audited' and are excluded from the average score and the warnings count. "
+            f"Reason: {reason}"
+        )
+
     # Top Audit Summary Metrics
     m1, m2, m3, m4 = st.columns(4)
     m1.metric("Total Resources Found", total_count)
-    m2.metric("Avg. Reliability Score", f"{avg_score} / 10")
+    m2.metric("Avg. Reliability Score", f"{avg_score} / 10" if audited_items else "n/a",
+              help=f"Based on {len(audited_items)} audited of {total_count} items")
     m3.metric("Devil's Advocate Warnings", flagged_count)
     m4.metric("Verified Ranked Venues", verified_venues)
+
+    # Self-correction trace: what the agents decided and why
+    agent_log = res.get("agent_log", [])
+    if agent_log:
+        with st.expander(f"🧭 Agent decisions ({len(agent_log)} self-correction step(s))", expanded=True):
+            for line in agent_log:
+                st.write("• " + line)
 
     st.divider()
 
