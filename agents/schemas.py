@@ -25,3 +25,8 @@ class ScholarState(TypedDict):
     datasets: List[Dict[str, Any]]
     ai_tools: List[Dict[str, Any]]
     journals: List[Dict[str, Any]]
+    # --- Agentic loop control (optional keys, filled by the agents) ---
+    search_query: str          # query rewritten by the agent after a sparse search
+    retry_count: int           # self-correction loop 1: query rewrite
+    feedback_count: int        # self-correction loop 2: critic feedback re-search
+    agent_log: List[str]       # human-readable trace of the agents' decisions
