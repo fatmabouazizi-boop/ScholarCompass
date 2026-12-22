@@ -29,19 +29,6 @@ with st.sidebar:
     )
 
     st.divider()
-    st.subheader("⚙️ Knowledge Base Status")
-
-    # Check if local RAG vector store and ranking CSVs exist
-    rag_ready = os.path.exists("chroma_db")
-    sjr_ready = os.path.exists("data/rankings/scimago_sjr.csv")
-    core_ready = os.path.exists("data/rankings/core_ranks.csv")
-
-    st.write(f"{'✅' if rag_ready else '⚠️'} RAG Vector Store (`chroma_db`)")
-    st.write(f"{'✅' if sjr_ready else '⚠️'} Scimago SJR Rankings (`scimago_sjr.csv`)")
-    st.write(f"{'✅' if core_ready else '⚠️'} CORE Conference Ranks (`core_ranks.csv`)")
-
-    if not rag_ready:
-        st.info("Tip: Run `python rag/ingest.py` once to index AI tool guides.")
 
 # --- 3. HELPER FUNCTION TO RENDER UNIFORM RESOURCE CARDS ---
 def get_score_badge(score: int) -> str:
@@ -58,7 +45,7 @@ def is_fallback(item: dict) -> bool:
     return item.get("audit_status") == "fallback" or item.get("llm_status") == "fallback"
 
 def render_resource_cards(items: list[dict], empty_message: str):
-    """Renders structured cards with metadata and Devil's Advocate alerts."""
+    """Renders structured cards with metadata and Advocate alerts."""
     if not items:
         st.info(empty_message)
         return
@@ -110,8 +97,8 @@ def render_resource_cards(items: list[dict], empty_message: str):
             if meta_badges:
                 st.caption(" | ".join(meta_badges))
 
-            # Expandable Devil's Advocate Critique box
-            with st.expander("😈 Devil's Advocate Methodological Audit", expanded=(score < 7 and not not_audited)):
+            # Expandable Advocate Critique box
+            with st.expander(" Advocate Methodological Audit", expanded=(score < 7 and not not_audited)):
                 if not_audited:
                     st.error(f"Audit NOT performed. Reason: {item.get('audit_error') or 'LLM unavailable'}")
                 elif alerts:
@@ -124,7 +111,7 @@ def render_resource_cards(items: list[dict], empty_message: str):
 st.title("🧭 ScholarCompass")
 st.markdown(
     "Your **Multi-Agent & RAG Research Assistant** — connecting papers, datasets, code, "
-    "AI workflows, and ranked journals with automated **Devil's Advocate** auditing."
+    "AI workflows, and ranked journals with automated **Advocate** auditing."
 )
 
 query = st.text_area(
@@ -140,7 +127,7 @@ if search_clicked:
     if not query.strip():
         st.error("Please enter a research topic or abstract first.")
     else:
-        with st.spinner("🤖 Multi-Agent Crew working: Retrieving literature, checking Scimago/CORE ranks, querying RAG, and running Devil's Advocate audit..."):
+        with st.spinner("🤖 Multi-Agent Crew working: Retrieving literature, checking Scimago/CORE ranks, querying RAG, and running Advocate audit..."):
             try:
                 graph = build_scholar_graph()
                 final_state = graph.invoke({
