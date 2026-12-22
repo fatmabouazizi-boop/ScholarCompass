@@ -22,6 +22,9 @@ def run_benchmark():
     graph = build_scholar_graph()
 
     total_resources = 0
+    queries_with_retry = 0
+    queries_with_feedback = 0
+    audited_resources = 0
     web_resources = 0
     valid_urls = 0
     flagged_low_reliability = 0
@@ -69,7 +72,10 @@ def run_benchmark():
             1 for item in web_items
             if str(item.get("url", "")).startswith(("http://", "https://"))
         )
-        q_flagged = sum(1 for item in all_items if item.get("reliability_score", 10) < 7)
+        # Only real LLM audits count. Fallback items (LLM failed, e.g. rate limit) are excluded.
+        audited_items = [i for i in all_items if i.get("audit_status") != "fallback"]
+        q_audited = len(audited_items)
+        q_flagged = sum(1 for item in audited_items if item.get("reliability_score", 10) < 7)
 
         journals = state.get("journals", [])
         q_verified_j = sum(
@@ -78,6 +84,9 @@ def run_benchmark():
 
         # Accumulate global totals
         total_resources += q_total
+        queries_with_retry += 1 if state.get("retry_count", 0) > 0 else 0
+        queries_with_feedback += 1 if state.get("feedback_count", 0) > 0 else 0
+        audited_resources += q_audited
         web_resources += q_web
         valid_urls += q_valid_urls
         flagged_low_reliability += q_flagged
@@ -90,6 +99,9 @@ def run_benchmark():
             "query": query_text,
             "latency_seconds": elapsed,
             "resources_found": q_total,
+            "resources_audited": q_audited,
+            "agent_query_rewrites": state.get("retry_count", 0),
+            "agent_feedback_rounds": state.get("feedback_count", 0),
             "flagged_by_devils_advocate": q_flagged
         })
 
@@ -98,8 +110,11 @@ def run_benchmark():
         "total_queries_tested": len(queries),
         "total_resources_retrieved": total_resources,
         "url_grounding_rate_percent": round((valid_urls / max(web_resources, 1)) * 100, 1),
-        "devils_advocate_filter_rate_percent": round((flagged_low_reliability / max(total_resources, 1)) * 100, 1),
+        "devils_advocate_filter_rate_percent": round((flagged_low_reliability / max(audited_resources, 1)) * 100, 1),
+        "llm_audit_success_rate_percent": round((audited_resources / max(total_resources, 1)) * 100, 1),
         "journal_ranking_verification_rate_percent": round((verified_journals / max(total_journals, 1)) * 100, 1),
+        "queries_where_agent_rewrote_query": queries_with_retry,
+        "queries_where_critic_triggered_research": queries_with_feedback,
         "average_latency_seconds": round(sum(latencies) / max(len(latencies), 1), 2)
     }
 
@@ -114,6 +129,9 @@ def run_benchmark():
     print("\n=== EVALUATION SUMMARY ===")
     for k, v in summary_metrics.items():
         print(f"- {k}: {v}")
+    if audited_resources < total_resources:
+        print("\nWARNING: some audits used the fallback (LLM failed, e.g. Groq rate limit).")
+        print("Those items are excluded from the filter rate. Re-run the benchmark when the quota resets.")
     print(f"\nSaved full report to '{OUTPUT_PATH}'.")
 
 if __name__ == "__main__":
