@@ -32,7 +32,7 @@ with st.sidebar:
 
 # --- 3. HELPER FUNCTION TO RENDER UNIFORM RESOURCE CARDS ---
 def get_score_badge(score: int) -> str:
-    """Returns a color-coded badge based on the Devil's Advocate reliability score."""
+    """Returns a color-coded badge based on the Advocate reliability score."""
     if score >= 8:
         return f"🟢 **{score}/10 — Verified**"
     elif score >= 5:
@@ -41,7 +41,7 @@ def get_score_badge(score: int) -> str:
         return f"🔴 **{score}/10 — High Risk**"
 
 def is_fallback(item: dict) -> bool:
-    """True if the Devil's Advocate or the workflow LLM call failed for this item."""
+    """True if the  Advocate or the workflow LLM call failed for this item."""
     return item.get("audit_status") == "fallback" or item.get("llm_status") == "fallback"
 
 def render_resource_cards(items: list[dict], empty_message: str):
