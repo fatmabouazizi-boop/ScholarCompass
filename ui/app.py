@@ -29,23 +29,11 @@ with st.sidebar:
     )
 
     st.divider()
-    st.subheader("⚙️ Knowledge Base Status")
-
-    # Check if local RAG vector store and ranking CSVs exist
-    rag_ready = os.path.exists("chroma_db")
-    sjr_ready = os.path.exists("data/rankings/scimago_sjr.csv")
-    core_ready = os.path.exists("data/rankings/core_ranks.csv")
-
-    st.write(f"{'✅' if rag_ready else '⚠️'} RAG Vector Store (`chroma_db`)")
-    st.write(f"{'✅' if sjr_ready else '⚠️'} Scimago SJR Rankings (`scimago_sjr.csv`)")
-    st.write(f"{'✅' if core_ready else '⚠️'} CORE Conference Ranks (`core_ranks.csv`)")
-
-    if not rag_ready:
-        st.info("Tip: Run `python rag/ingest.py` once to index AI tool guides.")
+    
 
 # --- 3. HELPER FUNCTION TO RENDER UNIFORM RESOURCE CARDS ---
 def get_score_badge(score: int) -> str:
-    """Returns a color-coded badge based on the Devil's Advocate reliability score."""
+    """Returns a color-coded badge based on the Advocate reliability score."""
     if score >= 8:
         return f"🟢 **{score}/10 — Verified**"
     elif score >= 5:
