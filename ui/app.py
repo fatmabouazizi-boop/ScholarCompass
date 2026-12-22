@@ -180,7 +180,7 @@ if "results" in st.session_state:
     m1.metric("Total Resources Found", total_count)
     m2.metric("Avg. Reliability Score", f"{avg_score} / 10" if audited_items else "n/a",
               help=f"Based on {len(audited_items)} audited of {total_count} items")
-    m3.metric("Devil's Advocate Warnings", flagged_count)
+    m3.metric("Advocate Warnings", flagged_count)
     m4.metric("Verified Ranked Venues", verified_venues)
 
     # Self-correction trace: what the agents decided and why
