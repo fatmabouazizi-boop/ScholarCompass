@@ -59,3 +59,22 @@ Output ONLY a valid JSON array, with exactly one object per item, no text before
 - "reliability_score": integer between 1 and 10
 - "critique_alerts": list of 1 to 3 short, specific, actionable warnings
 """
+
+
+# --- Agentic loops ---
+REFINE_QUERY_SYSTEM_PROMPT = """
+A literature search returned few or no results for some categories.
+You receive the original topic, the last query used, and the categories that returned too few results.
+Write ONE broader replacement query of 2 to 5 keywords, in the style of dataset and repository names
+(core subject + data type, no method words, no filler words).
+Output ONLY the query, no quotes and no explanation.
+"""
+
+FEEDBACK_QUERY_SYSTEM_PROMPT = """
+A critic audited the search results and found many low-reliability items (unreviewed, unmaintained,
+unlicensed or unverified) in some categories.
+You receive the topic, the last query used, and the weak categories.
+Write ONE new query of 3 to 7 keywords that is more likely to find established, well-maintained,
+peer-reviewed work (for example by adding words such as survey, benchmark, review).
+Output ONLY the query, no quotes and no explanation.
+"""
